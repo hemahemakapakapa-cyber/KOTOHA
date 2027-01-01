@@ -49,6 +49,27 @@ jobs:
           mkdir -p source
           unzip -o KOTOHA_Lite_1.0_Source.zip -d source
 
+      - name: Fix Java and Kotlin targets
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          p = Path("source/KOTOHA_Android_Project/app/build.gradle.kts")
+          s = p.read_text()
+          needle = '    buildFeatures { compose = true }'
+          replacement = '''
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+              kotlinOptions {
+                  jvmTarget = "17"
+              }
+              buildFeatures { compose = true }'''
+          if needle not in s:
+              raise SystemExit("Cannot find buildFeatures line")
+          p.write_text(s.replace(needle, replacement, 1))
+          PY
+
       - name: Build APK
         run: |
           gradle --no-daemon -p source/KOTOHA_Android_Project assembleDebug
